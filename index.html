@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="mr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#8e2a31"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png">
+<title>सह्याद्री गौरव प्रतिष्ठान</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#fff6ea;color:#222}
+#splash{position:fixed;inset:0;background:#000 center/contain no-repeat url(loading.jpeg);z-index:9;transition:opacity .5s}
+header{background:#8e2a31;color:#ffe600;padding:12px;text-align:center;font-weight:700;font-size:18px;display:flex;align-items:center;gap:10px;justify-content:center}
+header img{width:40px;height:40px;border-radius:8px}
+main{padding:14px;max-width:480px;margin:auto}
+label{display:block;font-size:13px;margin:10px 0 3px;font-weight:600}
+input,select{width:100%;padding:11px;border:1px solid #c9a98a;border-radius:8px;font-size:16px;background:#fff}
+button{width:100%;padding:13px;margin-top:14px;border:0;border-radius:10px;background:#e8681f;color:#fff;font-size:16px;font-weight:700}
+button.alt{background:#8e2a31}button.sm{width:auto;padding:7px 12px;margin:0;font-size:13px}
+.err{color:#b00020;margin-top:10px;font-size:14px}.row{display:flex;gap:10px;align-items:center;background:#fff;border-radius:10px;padding:8px;margin-top:8px}
+.row img{width:48px;height:48px;border-radius:50%;object-fit:cover;background:#ddd}.row div{flex:1;font-size:14px}
+#prev{width:110px;height:110px;border-radius:50%;object-fit:cover;background:#ddd;display:block;margin:8px auto}
+canvas{width:100%;border-radius:12px;box-shadow:0 2px 10px #0003}a.dl{display:block;text-align:center;margin-top:12px;color:#8e2a31;font-weight:700}
+</style></head><body>
+<div id="splash"></div>
+<header><img src="logo.jpeg" alt=""><span>सह्याद्री गौरव प्रतिष्ठान</span></header>
+<main id="v"></main>
+<script>
+const API='https://script.google.com/macros/s/AKfycbwVLo1lKd5cJx09EDK9by5OWU1YW1rJe9_U6GOGgbcafa--ZS_lqIvGz1eRMShRukM4/exec', TEAM='सह्याद्री गौरव प्रतिष्ठान';
+const $=s=>document.querySelector(s), v=$('#v'); let pw=null, photo=null, cur=null;
+const ls=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+async function call(b){try{const r=await fetch(API,{method:'POST',body:JSON.stringify(b)});return await r.json()}catch(e){return{error:'No internet / server not reachable'}}}
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const age=d=>{const b=new Date(d),n=new Date();let a=n.getFullYear()-b.getFullYear();if(n<new Date(n.getFullYear(),b.getMonth(),b.getDate()))a--;return a};
+const thumb=id=>id?'https://drive.google.com/thumbnail?id='+id+'&sz=w200':'';
+function resize(file){return new Promise(res=>{const i=new Image();i.onload=()=>{const m=480,s=Math.min(1,m/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.75))};i.src=URL.createObjectURL(file)})}
+function form(mode,r){r=r||{};photo=null;
+ v.innerHTML=`<h3>${mode==='edit'?'Edit entry':mode==='admin'?'Add new member':'Member registration'}</h3>
+ <img id="prev" src="${r.photoId?thumb(r.photoId):''}" alt="">
+ <label>Face photo</label><input type="file" id="f" accept="image/*">
+ <label>Name</label><input id="name" value="${esc(r.name)}">
+ <label>Parent name</label><input id="parent" value="${esc(r.parent)}">
+ <label>Phone no</label><input id="phone" type="tel" maxlength="15" value="${esc(r.phone)}">
+ <label>Email id (Gmail)</label><input id="email" type="email" value="${esc(r.email)}">
+ <label>Date of birth</label><input id="dob" type="date" value="${esc(r.dob)}">
+ <label>Blood group</label><select id="blood">${['A+','A-','B+','B-','O+','O-','AB+','AB-'].map(b=>`<option ${r.blood===b?'selected':''}>${b}</option>`).join('')}</select>
+ <label>Jersey size</label><select id="jersey">${['S','M','L','XL','XXL','3XL'].map(b=>`<option ${r.jersey===b?'selected':''}>${b}</option>`).join('')}</select>
+ <div class="err" id="e"></div><button id="go">${mode==='edit'?'Save changes':'Submit'}</button>
+ ${mode!=='new'?'<button class="alt" id="back">Back</button>':''}`;
+ $('#f').onchange=async e=>{if(e.target.files[0]){photo=await resize(e.target.files[0]);$('#prev').src=photo}};
+ if($('#back'))$('#back').onclick=adminList;
+ $('#go').onclick=async()=>{const g=k=>$('#'+k).value.trim(),rec={id:r.id,name:g('name'),parent:g('parent'),phone:g('phone'),email:g('email').toLowerCase(),dob:g('dob'),blood:g('blood'),jersey:g('jersey'),photo};
+  const er=$('#e');er.textContent='';
+  if(!rec.name||!rec.parent||!rec.dob)return er.textContent='Please fill all fields';
+  if(rec.phone.replace(/\D/g,'').length<10)return er.textContent='Enter a valid phone number';
+  if(!/^\S+@\S+\.\S+$/.test(rec.email))return er.textContent='Enter a valid email id';
+  if(mode!=='edit'&&!photo)return er.textContent='Please add a face photo';
+  $('#go').disabled=true;$('#go').textContent='Please wait...';
+  const x=await call({action:mode==='new'?'register':mode==='admin'?'adminAdd':'update',pw,rec});
+  if(x.error){$('#go').disabled=false;$('#go').textContent='Submit';return er.textContent=x.error}
+  if(mode==='new'){rec.id=x.id;localStorage.setItem("me",JSON.stringify(rec));showCard(rec,photo)}
+  else if(mode==='admin'){alert('Entry added: '+x.id);form('admin')}else adminList()}}
+function showCard(r,ph,back){v.innerHTML=`<canvas id="c" width="600" height="900"></canvas><a class="dl" id="dl" download="id-card.png">Save ID card as image</a>${back?'<button class="alt" id="b">Back</button>':'<button class="alt" id="adm">Admin login</button>'}`;
+ const c=$('#c'),x=c.getContext('2d'),L=new Image(),P=new Image();let n=0;
+ const draw=()=>{if(++n<2)return;x.fillStyle='#fff';x.fillRect(0,0,600,900);x.fillStyle='#8e2a31';x.fillRect(0,0,600,170);x.fillStyle='#e8681f';x.fillRect(0,170,600,10);
+  x.drawImage(L,20,30,110,110);x.fillStyle='#ffe600';x.textAlign='center';x.font='bold 40px sans-serif';x.fillText(TEAM,365,95);x.font='20px sans-serif';x.fillStyle='#fff';x.fillText('Dahi Handi Team • Nerul, Navi Mumbai',365,130);
+  x.save();x.beginPath();x.arc(300,360,130,0,7);x.clip();const s=Math.max(260/P.width,260/P.height);x.drawImage(P,300-P.width*s/2,360-P.height*s/2,P.width*s,P.height*s);x.restore();
+  x.lineWidth=6;x.strokeStyle='#e8681f';x.beginPath();x.arc(300,360,130,0,7);x.stroke();
+  x.fillStyle='#222';x.font='bold 44px sans-serif';x.fillText(r.name,300,570,540);
+  x.font='30px sans-serif';x.fillStyle='#555';x.fillText('Blood Group: ',230,650);x.fillStyle='#b00020';x.font='bold 36px sans-serif';x.fillText(r.blood,400,650);
+  x.fillStyle='#555';x.font='30px sans-serif';x.fillText('Age: '+age(r.dob)+' yrs',300,710);x.fillText('ID: '+(r.id||''),300,760);
+  x.fillStyle='#8e2a31';x.fillRect(0,860,600,40);try{$('#dl').href=c.toDataURL('image/png')}catch(e){}};
+ L.onload=draw;P.onload=draw;L.src='logo.jpeg';
+ if(ph)P.src=ph;else call({action:'photo',pw,photoId:r.photoId}).then(z=>{P.src=z.photo||''});
+ if($('#b'))$('#b').onclick=adminList;if($('#adm'))$('#adm').onclick=login}
+async function login(){const p=prompt('Admin password');if(!p)return;const x=await call({action:'login',pw:p});if(x.error)return alert(x.error);pw=p;adminList()}
+async function adminList(){v.innerHTML='Loading...';const x=await call({action:'list',pw});if(x.error){v.innerHTML='<div class="err">'+x.error+'</div>';return}
+ const rows=x.rows;v.innerHTML=`<h3>Admin • ${rows.length} members</h3><button id="add">+ Add new entry</button><input id="q" placeholder="Search name / phone" style="margin-top:10px"><div id="l"></div><button class="alt" id="out">Logout</button>`;
+ const L=t=>$('#l').innerHTML=rows.filter(r=>(r.name+r.phone).toLowerCase().includes(t)).map(r=>`<div class="row"><img src="${thumb(r.photoId)}"><div><b>${esc(r.name)}</b><br>${esc(r.phone)} • ${esc(r.blood)}</div><button class="sm" data-c="${r.id}">Card</button><button class="sm alt" data-e="${r.id}">Edit</button></div>`).join('');
+ L('');$('#q').oninput=e=>L(e.target.value.toLowerCase());
+ $('#l').onclick=e=>{const c=e.target.dataset.c,d=e.target.dataset.e,r=rows.find(q=>q.id===(c||d));if(c)showCard(r,null,true);if(d)form('edit',r)};
+ $('#add').onclick=()=>form('admin');$('#out').onclick=()=>{pw=null;init()}}
+function init(){const me=ls('me');me?showCard(me,me.photo,false):form('new')}
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+init();setTimeout(()=>{$('#splash').style.opacity=0;setTimeout(()=>$('#splash').remove(),500)},2200);
+</script></body></html>
